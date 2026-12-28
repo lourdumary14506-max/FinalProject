@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { authFetch } from './api';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Play, CheckCircle, BookOpen, Award, TrendingUp } from 'lucide-react';
 
@@ -12,7 +13,7 @@ const Enrollment = () => {
 
   useEffect(() => {
     if (userEmail) {
-      fetch(`${API_BASE}/api/my-enrollments/${userEmail}`)
+      authFetch(`${API_BASE}/api/my-enrollments/${userEmail}`)
         .then(res => res.json())
         .then(data => {
           setMyCourses(data);

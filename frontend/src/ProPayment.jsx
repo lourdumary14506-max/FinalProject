@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { authFetch } from './api';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, CreditCard, ShieldCheck, CheckCircle2, Loader2, ArrowRight, Smartphone, QrCode } from 'lucide-react';
 
@@ -51,7 +52,7 @@ const ProPayment = () => {
         const userEmail = localStorage.getItem('userEmail');
         
         // TRIGGER BACKEND ENROLLMENT ONLY AFTER PAYMENT SUCCESS
-        const response = await fetch(`http://localhost:5000/api/enroll`, {
+        const response = await authFetch(`http://localhost:5000/api/enroll`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 

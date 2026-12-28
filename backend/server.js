@@ -7,6 +7,14 @@ const multer = require('multer');
 const path = require('path');  
 const fs = require('fs');      
 const stringSimilarity = require('string-similarity'); 
+const { createToken, verifyToken } = require('./auth');
+
+const { DB_NAME = 'skilllaunch_db', DB_USER = 'root', DB_PASSWORD, DB_HOST = 'localhost', DB_PORT = 3306, PORT = 5000, JWT_SECRET, ADMIN_PASSWORD } = process.env;
+if (!DB_PASSWORD || !JWT_SECRET) {
+    console.error('Set DB_PASSWORD and JWT_SECRET in backend/.env (see .env.example)');
+    process.exit(1);
+}
+const ADMIN_EMAIL = 'admin@gmail.com';
 
 const app = express();
 
@@ -21,8 +29,9 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 app.use('/uploads', express.static(UPLOADS_DIR));
 
 // --- 2. DATABASE CONNECTION ---
-const sequelize = new Sequelize('skilllaunch_db', 'root', 'startupproject2026', {
-    host: 'localhost',
+const sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASSWORD, {
+    host: DB_HOST,
+    port: Number(DB_PORT),
     dialect: 'mysql',
     logging: false,
 });
@@ -89,20 +98,21 @@ Enrollment.belongsTo(Course, { foreignKey: 'course_id' });
 
 // --- 4. ROLE SECURITY MIDDLEWARES ---
 
-// UPDATED: Optimized for Express header lowercasing and debugging
-const isAdmin = (req, res, next) => {
-    const email = req.headers['admin-email'] || req.headers['user-email'];
-    if (email === 'admin@gmail.com') {
-        next();
-    } else {
-        console.log("Denied access for email:", email); 
-        res.status(403).json({ error: "Access Denied: Admins only." });
-    }
+// The user's identity comes only from the signed token, never from a plain header
+const requireAuth = (req, res, next) => {
+    const user = verifyToken((req.headers.authorization || '').replace(/^Bearer /, ''), JWT_SECRET);
+    if (!user) return res.status(401).json({ error: "Please log in again." });
+    req.user = user;
+    next();
 };
 
-const canManageCourses = (req, res, next) => {
-    const email = req.headers['user-email'];
-    if (!email) return res.status(401).json({ error: "Auth header missing." });
+const isAdmin = [requireAuth, (req, res, next) => {
+    if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: "Access Denied: Admins only." });
+    next();
+}];
+
+const canManageCourses = [requireAuth, (req, res, next) => {
+    const email = req.user.email;
     
     const isTutor = /^tutor([1-9]|[1-4][0-9]|50)@gmail\.com$/.test(email) || email === 'courseadder@gmail.com';
     const adminCheck = email === 'admin@gmail.com';
@@ -113,7 +123,7 @@ const canManageCourses = (req, res, next) => {
     } else {
         res.status(403).json({ error: "Unauthorized" });
     }
-};
+}];
 
 // --- 5. MULTER CONFIGURATION ---
 
@@ -234,8 +244,27 @@ app.post('/api/vendor/track-click/:id', async (req, res) => {
         if (vendor) {
             await vendor.increment('order_clicks');
             res.json({ success: true });
-        }
+        } else res.status(404).json({ error: "Vendor not found" });
     } catch (err) { res.status(500).json({ error: "Tracking failed" }); }
+});
+
+// --- VENDOR DASHBOARD ---
+
+app.get('/api/vendor/profile', requireAuth, async (req, res) => {
+    try {
+        const vendor = await Vendor.findOne({ where: { email: req.user.email } });
+        if (!vendor) return res.status(404).json({ error: "Vendor not found" });
+        res.json(vendor);
+    } catch (err) { res.status(500).json({ error: "Failed to load profile" }); }
+});
+
+app.put('/api/vendor/update', requireAuth, async (req, res) => {
+    try {
+        const vendor = await Vendor.findOne({ where: { email: req.user.email } });
+        if (!vendor) return res.status(404).json({ error: "Vendor not found" });
+        await vendor.update({ products_offered: req.body.products_offered });
+        res.json(vendor);
+    } catch (err) { res.status(500).json({ error: "Update failed" }); }
 });
 
 // --- 8. COURSE ROUTES (CRUD) ---
@@ -341,9 +370,10 @@ app.post('/api/feedback', async (req, res) => {
     } catch (err) { res.status(500).json({ error: "Failed to save feedback" }); }
 });
 
-app.post('/api/enroll', async (req, res) => {
+app.post('/api/enroll', requireAuth, async (req, res) => {
     try {
-        const { userEmail, courseId } = req.body;
+        const { courseId } = req.body;
+        const userEmail = req.user.email;
         const [enrollment, created] = await Enrollment.findOrCreate({
             where: { user_email: userEmail, course_id: courseId },
             defaults: { status: 'learning', score: 0 }
@@ -352,13 +382,13 @@ app.post('/api/enroll', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.get('/api/my-enrollments/:email', async (req, res) => {
+app.get('/api/my-enrollments/:email', requireAuth, async (req, res) => {
     try {
         const enrollments = await Enrollment.findAll({
-            where: { user_email: req.params.email },
+            where: { user_email: req.user.email },
             include: [{ model: Course }]
         });
-        res.json(enrollments.map(e => ({ 
+        res.json(enrollments.filter(e => e.Course).map(e => ({ 
             ...e.Course.get({ plain: true }), 
             status: e.status, 
             score: e.score 
@@ -366,9 +396,10 @@ app.get('/api/my-enrollments/:email', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.post('/api/complete-course', async (req, res) => {
+app.post('/api/complete-course', requireAuth, async (req, res) => {
     try {
-        const { userEmail, courseId, score } = req.body;
+        const { courseId, score } = req.body;
+        const userEmail = req.user.email;
         const enrollment = await Enrollment.findOne({ 
             where: { user_email: userEmail, course_id: courseId } 
         });
@@ -389,6 +420,7 @@ app.post('/api/complete-course', async (req, res) => {
 app.post('/api/register', async (req, res) => {
     try {
         const { name, email, password, city } = req.body;
+        if (String(email).trim().toLowerCase() === ADMIN_EMAIL) return res.status(403).json({ error: "This email is reserved." });
         const hashedPassword = await bcrypt.hash(password, 10);
         const newUser = await User.create({ name, email, password: hashedPassword, city: city || 'Chennai' });
         res.status(201).json({ name: newUser.name, email: newUser.email });
@@ -400,7 +432,7 @@ app.post('/api/login', async (req, res) => {
         const { email, password } = req.body;
         const user = await User.findOne({ where: { email } });
         if (user && await bcrypt.compare(password, user.password)) {
-            res.json({ name: user.name, email: user.email, city: user.city });
+            res.json({ name: user.name, email: user.email, city: user.city, token: createToken(user.email, JWT_SECRET) });
         } else res.status(400).json({ error: "Invalid credentials" });
     } catch (err) { res.status(500).json({ error: "Login error" }); }
 });
@@ -411,8 +443,14 @@ async function startServer() {
     try {
         await sequelize.authenticate();
         await sequelize.sync(); 
+        if (ADMIN_PASSWORD) {
+            await User.findOrCreate({
+                where: { email: ADMIN_EMAIL },
+                defaults: { name: 'Admin', password: await bcrypt.hash(ADMIN_PASSWORD, 10) }
+            });
+        }
         console.log("✅ Database synced");
-        app.listen(5000, () => console.log("🚀 Server running on http://localhost:5000"));
+        app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
     } catch (error) { 
         console.error('❌ Database error:', error); 
     }

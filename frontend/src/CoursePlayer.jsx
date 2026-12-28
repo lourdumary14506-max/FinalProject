@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { authFetch } from './api';
 import { ChevronLeft, Play, ArrowRight, X, CheckCircle, Lock, Award } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import CertificateModal from './CertificateModal';
@@ -74,7 +75,7 @@ const CoursePlayer = () => {
 
     // 2. TRIGGER COMPLETION: Sends POST to the backend with the score
     try {
-      const response = await fetch(`http://localhost:5000/api/complete-course`, {
+      const response = await authFetch(`http://localhost:5000/api/complete-course`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 

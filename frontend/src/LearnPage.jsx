@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { authFetch } from './api';
 import { useNavigate } from 'react-router-dom';
 import { 
   Search, ChevronRight, BookOpen, Plus, Trash2, Edit, 
@@ -35,7 +36,7 @@ const LearnPage = () => {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const response = await fetch(`${API_BASE}/api/courses`);
+        const response = await authFetch(`${API_BASE}/api/courses`);
         const data = await response.json();
         setCourses(data);
       } catch (error) {
@@ -69,7 +70,7 @@ const LearnPage = () => {
     // D. FREE COURSE ENROLLMENT
     else {
       try {
-        await fetch(`${API_BASE}/api/enroll`, {
+        await authFetch(`${API_BASE}/api/enroll`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ userEmail: userEmail, courseId: course.id })
@@ -85,9 +86,8 @@ const LearnPage = () => {
   const confirmDelete = async () => {
     if (!courseToDelete) return;
     try {
-      const response = await fetch(`${API_BASE}/api/courses/${courseToDelete.id}`, { 
-        method: 'DELETE',
-        headers: { 'user-email': userEmail } 
+      const response = await authFetch(`${API_BASE}/api/courses/${courseToDelete.id}`, { 
+        method: 'DELETE'
       });
       if (response.ok) {
         setIsDeleted(true);

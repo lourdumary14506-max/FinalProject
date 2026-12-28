@@ -24,7 +24,8 @@ const Login = () => {
 
       if (response.ok) {
         localStorage.setItem('userName', data.name);
-        localStorage.setItem('userEmail', email); 
+        localStorage.setItem('userEmail', data.email);
+        localStorage.setItem('authToken', data.token);
         localStorage.setItem('userCity', data.city || 'Chennai'); 
 
         const isTutorEmail = /^tutor([1-9]|[1-4][0-9]|50)@gmail\.com$/.test(email);

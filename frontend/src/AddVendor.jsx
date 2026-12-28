@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { authFetch } from './api';
 import { useNavigate } from 'react-router-dom';
 import { Store, MapPin, Phone, Package, ArrowLeft, Save } from 'lucide-react';
 
@@ -38,11 +39,10 @@ const AddVendor = () => {
     const adminEmail = localStorage.getItem('userEmail') || 'admin@gmail.com';
 
     try {
-      const response = await fetch('http://localhost:5000/api/admin/add-vendor', {
+      const response = await authFetch('http://localhost:5000/api/admin/add-vendor', {
         method: 'POST',
         headers: { 
-            'Content-Type': 'application/json',
-            'admin-email': adminEmail 
+            'Content-Type': 'application/json'
         },
         body: JSON.stringify(formData),
       });

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { authFetch } from './api';
 import { 
     Users, BookOpen, MessageSquare, ShieldCheck, 
     Trash2, Plus, Edit3, MapPin, Package, 
@@ -30,7 +31,6 @@ const AdminDashboard = () => {
     // 1. Data Fetching Logic
     const fetchData = async () => {
         if (!adminEmail) return;
-        const headers = { 'admin-email': adminEmail };
         try {
             const endpoints = [
                 'http://localhost:5000/api/admin/stats',
@@ -38,7 +38,7 @@ const AdminDashboard = () => {
                 'http://localhost:5000/api/admin/vendors',
                 'http://localhost:5000/api/admin/feedback'
             ];
-            const responses = await Promise.all(endpoints.map(url => fetch(url, { headers })));
+            const responses = await Promise.all(endpoints.map(url => authFetch(url)));
             
             for (const res of responses) { 
                 if (!res.ok) throw new Error(`Fetch failed: ${res.status}`); 
@@ -64,11 +64,10 @@ const AdminDashboard = () => {
             return;
         }
         try {
-            const res = await fetch('http://localhost:5000/api/admin/add-vendor', {
+            const res = await authFetch('http://localhost:5000/api/admin/add-vendor', {
                 method: 'POST',
                 headers: { 
-                    'Content-Type': 'application/json', 
-                    'admin-email': adminEmail 
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify(newVendor)
             });
@@ -95,11 +94,10 @@ const AdminDashboard = () => {
             return;
         }
         try {
-            const res = await fetch(`http://localhost:5000/api/admin/vendors/${editingVendor.id}`, {
+            const res = await authFetch(`http://localhost:5000/api/admin/vendors/${editingVendor.id}`, {
                 method: 'PUT',
                 headers: { 
-                    'Content-Type': 'application/json', 
-                    'admin-email': adminEmail 
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify(editingVendor)
             });
@@ -119,9 +117,8 @@ const AdminDashboard = () => {
         if (!window.confirm("Are you sure? This action cannot be undone.")) return;
         const endpoint = type === 'user' ? `users/${id}` : (type === 'vendor' ? `admin/vendors/${id}` : `admin/feedback/${id}`);
         try {
-            const res = await fetch(`http://localhost:5000/api/${endpoint}`, { 
-                method: 'DELETE', 
-                headers: { 'admin-email': adminEmail } 
+            const res = await authFetch(`http://localhost:5000/api/${endpoint}`, { 
+                method: 'DELETE'
             });
             if (res.ok) await fetchData();
         } catch (err) { 

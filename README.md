@@ -62,7 +62,7 @@ A full-stack web application connecting entrepreneurs, skill learners, and servi
 - Secure user registration & authentication
 - Profile management
 - User enrollment tracking
-- Payment integration for premium courses
+- Simulated payment flow for premium courses
 
 ### 📱 **Admin Dashboard**
 - Complete control over courses, users, and vendors
@@ -198,16 +198,8 @@ cd backend
 # Install dependencies
 npm install
 
-# Create .env file
-cat > .env << EOF
-DB_NAME=skilllaunch_db
-DB_USER=root
-DB_PASSWORD=startupproject2026
-DB_HOST=localhost
-DB_PORT=3306
-NODE_ENV=development
-PORT=5000
-EOF
+# Create your .env file, then fill in your own values
+cp .env.example .env
 
 # Make sure MySQL is running and database exists
 # mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS skilllaunch_db;"
@@ -270,7 +262,7 @@ Content-Type: application/json
   "password": "securePassword123"
 }
 
-Response: { name, email, city }
+Response: { name, email, city, token }
 ```
 
 ---
@@ -286,7 +278,7 @@ Response: Array of course objects
 #### Create Course (Tutor/Admin Only)
 ```http
 POST /api/courses
-Authorization: user-email: tutor1@gmail.com (header)
+Authorization: Bearer <token from /api/login>
 Content-Type: multipart/form-data
 
 Fields:
@@ -300,14 +292,14 @@ Fields:
 #### Update Course
 ```http
 PUT /api/courses/:id
-Authorization: user-email: tutor1@gmail.com
+Authorization: Bearer <token from /api/login>
 Content-Type: multipart/form-data
 ```
 
 #### Delete Course
 ```http
 DELETE /api/courses/:id
-Authorization: user-email: tutor1@gmail.com
+Authorization: Bearer <token from /api/login>
 ```
 
 ---
@@ -372,31 +364,31 @@ POST /api/feedback
 
 ---
 
-### **Admin Routes** (Requires `admin-email: admin@gmail.com`)
+### **Admin Routes** (Requires the admin's login token)
 
 #### Get Dashboard Stats
 ```http
 GET /api/admin/stats
-Authorization: admin-email: admin@gmail.com
+Authorization: Bearer <token from /api/login>
 Response: { userCount, courseCount, vendorCount, feedbackCount }
 ```
 
 #### Get All Users
 ```http
 GET /api/users
-Authorization: admin-email: admin@gmail.com
+Authorization: Bearer <token from /api/login>
 ```
 
 #### Get All Vendors
 ```http
 GET /api/admin/vendors
-Authorization: admin-email: admin@gmail.com
+Authorization: Bearer <token from /api/login>
 ```
 
 #### Get All Feedback
 ```http
 GET /api/admin/feedback
-Authorization: admin-email: admin@gmail.com
+Authorization: Bearer <token from /api/login>
 ```
 
 ---
@@ -523,7 +515,7 @@ Authorization: admin-email: admin@gmail.com
 - **Role-based Access Control**: Admin, Tutor, User, Vendor roles
 - **File Upload Limits**: 100MB per file
 - **Route Protection**: Protected routes for authenticated users
-- **Authorization Headers**: Email-based access control
+- **Authorization**: Signed, expiring login tokens (24 hours)
 
 ---
 
@@ -574,7 +566,7 @@ This project is open source and available under the ISC License.
 ## 👨‍💻 About the Developer
 
 **SkillLaunch** is a comprehensive full-stack web application showcasing:
-- Full-stack JavaScript development (MERN stack)
+- Full-stack JavaScript development (React, Node.js and MySQL)
 - Database design and optimization
 - RESTful API development
 - React component architecture

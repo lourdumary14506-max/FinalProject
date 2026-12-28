@@ -129,7 +129,7 @@ const CourseAdder = () => {
 
     const xhr = new XMLHttpRequest();
     xhr.open(editData ? 'PUT' : 'POST', url);
-    xhr.setRequestHeader('user-email', userEmail);
+    xhr.setRequestHeader('Authorization', `Bearer ${localStorage.getItem('authToken')}`);
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) setUploadProgress(Math.round((event.loaded / event.total) * 100));

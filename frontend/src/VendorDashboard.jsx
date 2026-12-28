@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { authFetch } from './api';
 import { ShoppingCart, Package, MapPin, Save, LogOut, TrendingUp } from 'lucide-react';
 
 const VendorDashboard = () => {
@@ -6,20 +7,17 @@ const VendorDashboard = () => {
     const vendorEmail = localStorage.getItem('userEmail');
 
     useEffect(() => {
-        fetch('http://localhost:5000/api/vendor/profile', {
-            headers: { 'user-email': vendorEmail }
-        })
-        .then(res => res.json())
+        authFetch('http://localhost:5000/api/vendor/profile')
+        .then(res => { if (!res.ok) throw new Error('Profile not found'); return res.json(); })
         .then(data => setVendor(data))
         .catch(err => console.error("Profile load error"));
     }, [vendorEmail]);
 
     const handleUpdate = async () => {
-        const res = await fetch('http://localhost:5000/api/vendor/update', {
+        const res = await authFetch('http://localhost:5000/api/vendor/update', {
             method: 'PUT',
             headers: { 
-                'Content-Type': 'application/json',
-                'user-email': vendorEmail 
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify({ products_offered: vendor.products_offered })
         });

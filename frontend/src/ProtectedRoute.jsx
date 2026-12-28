@@ -5,9 +5,10 @@ const ProtectedRoute = ({ children, requireAdmin = false, requireVendor = false 
   const userEmail = localStorage.getItem('userEmail');
   const userName = localStorage.getItem('userName');
   const location = useLocation();
+  const token = localStorage.getItem('authToken');
 
   // Basic Auth Check
-  const isAuthenticated = userEmail && userEmail !== "null" && userName && userName !== "null";
+  const isAuthenticated = token && userEmail && userEmail !== "null" && userName && userName !== "null";
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
